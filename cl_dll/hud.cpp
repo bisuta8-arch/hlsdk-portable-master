@@ -136,6 +136,27 @@ int __MsgFunc_GameMode( const char *pszName, int iSize, void *pbuf )
 }
 
 // TFFree Command Menu
+// Toggle the engine-owned Soulness Renderer cvar from the client DLL.
+void __CmdFunc_ToggleSoulnessRenderer( void )
+{
+	if( !gEngfuncs.pfnGetCvarPointer( "gl_renderer" ) )
+	{
+		gEngfuncs.Con_Printf( "Soulness Renderer: gl_renderer cvar is not available in this engine build.\\n" );
+		return;
+	}
+
+	if( gEngfuncs.pfnGetCvarFloat( "gl_renderer" ) >= 0.5f )
+	{
+		ClientCmd( "gl_renderer 0\\n" );
+		gEngfuncs.Con_Printf( "Soulness Renderer: disabled.\\n" );
+	}
+	else
+	{
+		ClientCmd( "gl_renderer 1\\n" );
+		gEngfuncs.Con_Printf( "Soulness Renderer: enabled.\\n" );
+	}
+}
+
 void __CmdFunc_OpenCommandMenu( void )
 {
 	if ( gViewPort )
@@ -305,6 +326,7 @@ void CHud::Init( void )
 	HOOK_COMMAND( "-commandmenu", CloseCommandMenu );
 	HOOK_COMMAND( "ForceCloseCommandMenu", ForceCloseCommandMenu );
 	HOOK_COMMAND( "special", InputPlayerSpecial );
+	HOOK_COMMAND( "soulness_renderer", ToggleSoulnessRenderer );
 
 	HOOK_MESSAGE( ValClass );
 	HOOK_MESSAGE( TeamNames );
