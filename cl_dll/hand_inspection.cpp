@@ -5,17 +5,51 @@ extern cl_enginefunc_t gEngfuncs;
 
 static int s_handInspectionRequested = 0;
 static float s_handInspectionBlend = 0.0f;
+static hand_inspection_mode_t s_handInspectionMode = HAND_INSPECTION_BOTH;
+
+static const char *HandInspection_ModeName( hand_inspection_mode_t mode )
+{
+    switch( mode )
+    {
+    case HAND_INSPECTION_LEFT:     return "left hand";
+    case HAND_INSPECTION_RIGHT:    return "right hand";
+    case HAND_INSPECTION_FINGERS:  return "fingers";
+    case HAND_INSPECTION_SLEEVES:  return "sleeves";
+    case HAND_INSPECTION_BOTH:
+    default:                       return "both hands";
+    }
+}
 
 void HandInspection_Toggle( void )
 {
     s_handInspectionRequested = !s_handInspectionRequested;
-    gEngfuncs.Con_Printf( s_handInspectionRequested ? "Hand inspection: enabled\\n" : "Hand inspection: disabled\\n" );
+
+    if( s_handInspectionRequested )
+        gEngfuncs.Con_Printf( "Hand inspection: enabled (%s)\\n", HandInspection_ModeName( s_handInspectionMode ) );
+    else
+        gEngfuncs.Con_Printf( "Hand inspection: disabled\\n" );
+}
+
+void HandInspection_SetMode( hand_inspection_mode_t mode )
+{
+    if( mode < HAND_INSPECTION_BOTH || mode > HAND_INSPECTION_SLEEVES )
+        mode = HAND_INSPECTION_BOTH;
+
+    s_handInspectionMode = mode;
+    s_handInspectionRequested = 1;
+    gEngfuncs.Con_Printf( "Hand inspection: %s\\n", HandInspection_ModeName( s_handInspectionMode ) );
+}
+
+hand_inspection_mode_t HandInspection_GetMode( void )
+{
+    return s_handInspectionMode;
 }
 
 void HandInspection_Reset( void )
 {
     s_handInspectionRequested = 0;
     s_handInspectionBlend = 0.0f;
+    s_handInspectionMode = HAND_INSPECTION_BOTH;
 }
 
 float HandInspection_Update( float frametime )
