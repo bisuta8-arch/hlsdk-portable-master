@@ -80,6 +80,7 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 
 	DEFINE_ARRAY( CBasePlayer, m_rgItems, FIELD_INTEGER, MAX_ITEMS ),
 	DEFINE_FIELD( CBasePlayer, m_afPhysicsFlags, FIELD_INTEGER ),
+	DEFINE_FIELD( CBasePlayer, m_fSitting, FIELD_BOOLEAN ),
 
 	DEFINE_FIELD( CBasePlayer, m_flTimeStepSound, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayer, m_flTimeWeaponIdle, FIELD_TIME ),
@@ -2191,6 +2192,15 @@ void CBasePlayer::PreThink( void )
 	{
 		pev->velocity = g_vecZero;
 	}
+
+	// Sitting is server-authoritative: suppress movement and jumping every frame.
+	if( m_fSitting )
+	{
+		pev->button &= ~( IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP );
+		pev->velocity.x = 0;
+		pev->velocity.y = 0;
+		pev->velocity.z = 0;
+	}
 }
 /* Time based Damage works as follows: 
 	1) There are several types of timebased damage:
@@ -2841,6 +2851,20 @@ void CBasePlayer::PostThink()
 			SetAnimation( PLAYER_WALK );
 	}
 
+	// Use the stock crouch-idle activity as a compatible sitting pose.
+	if( m_fSitting && IsAlive() )
+	{
+		int sitSequence = LookupActivity( ACT_CROUCHIDLE );
+		if( sitSequence >= 0 && pev->sequence != sitSequence )
+		{
+			m_Activity = ACT_CROUCHIDLE;
+			pev->sequence = sitSequence;
+			pev->gaitsequence = 0;
+			pev->frame = 0;
+			ResetSequenceInfo();
+		}
+	}
+
 	StudioFrameAdvance();
 	CheckPowerups( pev );
 
@@ -3084,6 +3108,7 @@ void CBasePlayer::Spawn( void )
 	m_bitsHUDDamage = -1;
 	m_bitsDamageType = 0;
 	m_afPhysicsFlags = 0;
+	m_fSitting = FALSE;
 	m_fLongJump = FALSE;// no longjump module. 
 
 	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "slj", "0" );
@@ -3689,6 +3714,27 @@ void CBasePlayer::ImpulseCommands()
 		else 
 		{
 			FlashlightTurnOn();
+		}
+		break;
+	case 202:
+		// Toggle a stationary crouched sitting pose.
+		if( !m_fSitting )
+		{
+			if( !IsAlive() || !FBitSet( pev->flags, FL_ONGROUND ) || pev->waterlevel > 1 )
+				break;
+
+			m_fSitting = TRUE;
+			pev->flags |= FL_DUCKING;
+			UTIL_SetSize( pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX );
+			pev->view_ofs = Vector( 0, 0, 12 );
+			pev->velocity = g_vecZero;
+		}
+		else
+		{
+			m_fSitting = FALSE;
+			pev->flags &= ~FL_DUCKING;
+			UTIL_SetSize( pev, VEC_HULL_MIN, VEC_HULL_MAX );
+			pev->view_ofs = VEC_VIEW;
 		}
 		break;
 	case 201:
