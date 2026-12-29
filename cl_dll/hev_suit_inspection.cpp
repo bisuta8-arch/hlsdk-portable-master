@@ -42,16 +42,16 @@ void HEV_SuitInspection_Toggle( void )
 	gEngfuncs.pfnCenterPrint( "HEV suit preview closed" );
 }
 
-static void HEV_SuitInspection_UpdateEntity( void )
+static qboolean HEV_SuitInspection_UpdateEntity( void )
 {
 	cl_entity_t *pPlayer;
 
 	if( !s_bSuitPreview || !s_pSuitModel )
-		return;
+		return FALSE;
 
 	pPlayer = gEngfuncs.GetLocalPlayer();
 	if( !pPlayer )
-		return;
+		return FALSE;
 
 	// Keep a private entity for the renderer; never add it to the world list.
 	s_SuitPreview = *pPlayer;
@@ -74,6 +74,7 @@ static void HEV_SuitInspection_UpdateEntity( void )
 	s_SuitPreview.angles[1] = s_flSuitYaw;
 	s_SuitPreview.angles[2] = 0.0f;
 	VectorCopy( s_SuitPreview.angles, s_SuitPreview.curstate.angles );
+	return TRUE;
 }
 
 extern "C"
@@ -87,8 +88,7 @@ void DLLEXPORT HUD_GetHEVInspectionParams( hev_inspection_params_t *params )
 	if( !s_bSuitPreview || !s_pSuitModel )
 		return;
 
-	HEV_SuitInspection_UpdateEntity();
-	if( !s_SuitPreview.model )
+	if( !HEV_SuitInspection_UpdateEntity() )
 		return;
 
 	params->active = TRUE;
