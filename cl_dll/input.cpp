@@ -13,6 +13,7 @@
 // rights reserved.
 
 #include "hud.h"
+#include "hand_inspection.h"
 #include "cl_util.h"
 #include "camera.h"
 extern "C"
@@ -552,6 +553,7 @@ extern void __CmdFunc_InputPlayerSpecial( void );
 
 void IN_Attack2Down( void )
 {
+	if( HandInspection_IsActive() ) return;
 	KeyDown( &in_attack2 );
 
 	gHUD.m_Spectator.HandleButtonsDown( IN_ATTACK2 );
@@ -595,6 +597,7 @@ void IN_DuckUp( void )
 
 void IN_ReloadDown( void )
 {
+	if( HandInspection_IsActive() ) return;
 	KeyDown( &in_reload );
 }
 
@@ -625,6 +628,7 @@ void IN_GraphUp( void )
 
 void IN_AttackDown( void )
 {
+	if( HandInspection_IsActive() ) return;
 	KeyDown( &in_attack );
 	gHUD.m_Spectator.HandleButtonsDown( IN_ATTACK );
 }
@@ -1054,8 +1058,15 @@ void CL_ResetButtonBits( int bits )
 InitInput
 ============
 */
+static void HandInspection_Command( void )
+{
+	HandInspection_Toggle();
+}
+
 void InitInput( void )
 {
+	HandInspection_Reset();
+	gEngfuncs.pfnAddCommand( "soulness_inspect_hands", HandInspection_Command );
 	gEngfuncs.pfnAddCommand( "+moveup", IN_UpDown );
 	gEngfuncs.pfnAddCommand( "-moveup", IN_UpUp );
 	gEngfuncs.pfnAddCommand( "+movedown", IN_DownDown );
