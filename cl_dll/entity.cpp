@@ -21,6 +21,7 @@
 #include "pm_shared.h"
 
 void Game_AddObjects( void );
+void HEV_SuitInspection_CreateEntity( void );
 
 extern vec3_t v_origin;
 
@@ -526,6 +527,9 @@ void DLLEXPORT HUD_CreateEntities( void )
 #if BEAM_TEST
 	Beams();
 #endif
+	// Add the optional HEV suit inspection preview.
+	HEV_SuitInspection_CreateEntity();
+
 	// Add in any game specific objects
 	Game_AddObjects();
 
