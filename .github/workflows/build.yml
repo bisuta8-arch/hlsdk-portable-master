@@ -37,6 +37,12 @@ jobs:
       with:
         submodules: recursive
 
+    - name: Checkout FreeVGUI
+      uses: actions/checkout@v4
+      with:
+        repository: FWGS/freevgui
+        path: freevgui
+
     - name: Checkout steam-runtime
       if: startsWith(matrix.os, 'ubuntu')
       uses: actions/checkout@v4
