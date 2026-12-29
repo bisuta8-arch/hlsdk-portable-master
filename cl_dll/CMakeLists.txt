@@ -97,6 +97,7 @@ set (CLDLL_SOURCES
 	hud_spectator.cpp
 	hud_update.cpp
 	in_camera.cpp
+	hev_inspection.cpp
 	input.cpp
 	hand_inspection.cpp
 	input_goldsource.cpp
