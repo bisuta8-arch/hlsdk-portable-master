@@ -1067,10 +1067,40 @@ static void HandInspection_Command( void )
 	HandInspection_Toggle();
 }
 
+static void HandInspection_BothCommand( void )
+{
+	HandInspection_SetMode( HAND_INSPECTION_BOTH );
+}
+
+static void HandInspection_LeftCommand( void )
+{
+	HandInspection_SetMode( HAND_INSPECTION_LEFT );
+}
+
+static void HandInspection_RightCommand( void )
+{
+	HandInspection_SetMode( HAND_INSPECTION_RIGHT );
+}
+
+static void HandInspection_FingersCommand( void )
+{
+	HandInspection_SetMode( HAND_INSPECTION_FINGERS );
+}
+
+static void HandInspection_SleevesCommand( void )
+{
+	HandInspection_SetMode( HAND_INSPECTION_SLEEVES );
+}
+
 void InitInput( void )
 {
 	HandInspection_Reset();
 	gEngfuncs.pfnAddCommand( "soulness_inspect_hands", HandInspection_Command );
+	gEngfuncs.pfnAddCommand( "soulness_inspect_both", HandInspection_BothCommand );
+	gEngfuncs.pfnAddCommand( "soulness_inspect_left", HandInspection_LeftCommand );
+	gEngfuncs.pfnAddCommand( "soulness_inspect_right", HandInspection_RightCommand );
+	gEngfuncs.pfnAddCommand( "soulness_inspect_fingers", HandInspection_FingersCommand );
+	gEngfuncs.pfnAddCommand( "soulness_inspect_sleeves", HandInspection_SleevesCommand );
 	gEngfuncs.pfnAddCommand( "+moveup", IN_UpDown );
 	gEngfuncs.pfnAddCommand( "-moveup", IN_UpUp );
 	gEngfuncs.pfnAddCommand( "+movedown", IN_DownDown );
