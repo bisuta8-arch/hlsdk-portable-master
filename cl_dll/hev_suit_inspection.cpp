@@ -1,5 +1,4 @@
-// HEV suit world-preview prototype.
-// This is a temporary in-world preview; it does not yet provide an isolated UI viewport.
+// HEV suit inspection model for the optional Xash3D isolated viewport.
 #include <string.h>
 
 #include "hud.h"
@@ -13,15 +12,15 @@ static int s_iSuitModelIndex = 0;
 static cl_entity_t s_SuitPreview;
 static float s_flSuitYaw = 180.0f;
 static float s_flSuitPitch = 0.0f;
-static float s_flSuitDistance = 64.0f;
+static float s_flSuitDistance = 128.0f;
 
 static void HEV_SuitInspection_RotateLeft( void ) { s_flSuitYaw -= 15.0f; }
 static void HEV_SuitInspection_RotateRight( void ) { s_flSuitYaw += 15.0f; }
 static void HEV_SuitInspection_PitchUp( void ) { s_flSuitPitch += 10.0f; if( s_flSuitPitch > 60.0f ) s_flSuitPitch = 60.0f; }
 static void HEV_SuitInspection_PitchDown( void ) { s_flSuitPitch -= 10.0f; if( s_flSuitPitch < -60.0f ) s_flSuitPitch = -60.0f; }
-static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance -= 8.0f; if( s_flSuitDistance < 32.0f ) s_flSuitDistance = 32.0f; }
-static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance += 8.0f; if( s_flSuitDistance > 128.0f ) s_flSuitDistance = 128.0f; }
-static void HEV_SuitInspection_ResetView( void ) { s_flSuitYaw = 180.0f; s_flSuitPitch = 0.0f; s_flSuitDistance = 64.0f; }
+static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance -= 8.0f; if( s_flSuitDistance < 72.0f ) s_flSuitDistance = 72.0f; }
+static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance += 8.0f; if( s_flSuitDistance > 256.0f ) s_flSuitDistance = 256.0f; }
+static void HEV_SuitInspection_ResetView( void ) { s_flSuitYaw = 180.0f; s_flSuitPitch = 0.0f; s_flSuitDistance = 128.0f; }
 
 void HEV_SuitInspection_Toggle( void )
 {
@@ -69,9 +68,11 @@ static void HEV_SuitInspection_UpdateEntity( void )
 	s_SuitPreview.curstate.framerate = 1.0f;
 	s_SuitPreview.curstate.animtime = gpGlobals->time;
 
-	VectorClear( s_SuitPreview.origin );
-	VectorClear( s_SuitPreview.curstate.origin );
-	VectorSet( s_SuitPreview.angles, s_flSuitPitch, s_flSuitYaw, 0.0f );
+	s_SuitPreview.origin[0] = s_SuitPreview.origin[1] = s_SuitPreview.origin[2] = 0.0f;
+	s_SuitPreview.curstate.origin[0] = s_SuitPreview.curstate.origin[1] = s_SuitPreview.curstate.origin[2] = 0.0f;
+	s_SuitPreview.angles[0] = s_flSuitPitch;
+	s_SuitPreview.angles[1] = s_flSuitYaw;
+	s_SuitPreview.angles[2] = 0.0f;
 	VectorCopy( s_SuitPreview.angles, s_SuitPreview.curstate.angles );
 }
 
