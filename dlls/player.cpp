@@ -44,6 +44,7 @@ extern DLL_GLOBAL BOOL g_fGameOver;
 extern DLL_GLOBAL BOOL g_fDrawLines;
 int gEvilImpulse101;
 extern DLL_GLOBAL int g_iSkillLevel, gDisplayTitle;
+extern cvar_t r_soulness_hev_light;
 
 BOOL gInitHUD = TRUE;
 
@@ -115,6 +116,7 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 
 	DEFINE_FIELD( CBasePlayer, m_pTank, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_hSoulnessGrab, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_flSoulnessHEVLightTime, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayer, m_iHideHUD, FIELD_INTEGER ),
 	DEFINE_FIELD( CBasePlayer, m_iFOV, FIELD_INTEGER ),
 
@@ -1987,6 +1989,49 @@ void CBasePlayer::PreThink( void )
 	m_fSoulnessUseConsumed = FALSE;
 	SoulnessPhysGrabThink();
 
+	// Refresh paired world/studio lights from the HEV suit. TE_DLIGHT affects BSP;
+	// TE_ELIGHT is consumed by the Studio renderer. A reserved key keeps it unattached.
+	if( r_soulness_hev_light.value > 0.0f && pev->deadflag == DEAD_NO &&
+		(pev->weapons & (1 << WEAPON_SUIT)) && gpGlobals->time >= m_flSoulnessHEVLightTime )
+	{
+		Vector lightOrigin = pev->origin;
+		lightOrigin.z += ( pev->flags & FL_DUCKING ) ? 10.0f : 20.0f;
+
+		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+			WRITE_BYTE( TE_DLIGHT );
+			WRITE_COORD( lightOrigin.x );
+			WRITE_COORD( lightOrigin.y );
+			WRITE_COORD( lightOrigin.z );
+			WRITE_BYTE( 22 ); // 220-unit radius
+			WRITE_BYTE( 185 );
+			WRITE_BYTE( 210 );
+			WRITE_BYTE( 255 );
+			WRITE_BYTE( 2 ); // 0.2-second lifetime
+			WRITE_BYTE( 0 );
+		MESSAGE_END();
+
+		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+			WRITE_BYTE( TE_ELIGHT );
+			WRITE_SHORT( 4095 ); // reserved global light key; not attached to an entity
+			WRITE_COORD( lightOrigin.x );
+			WRITE_COORD( lightOrigin.y );
+			WRITE_COORD( lightOrigin.z );
+			WRITE_COORD( 220.0f );
+			WRITE_BYTE( 185 );
+			WRITE_BYTE( 210 );
+			WRITE_BYTE( 255 );
+			WRITE_BYTE( 2 );
+			WRITE_COORD( 0.0f );
+		MESSAGE_END();
+
+		m_flSoulnessHEVLightTime = gpGlobals->time + 0.1f;
+	}
+	else if( r_soulness_hev_light.value <= 0.0f || pev->deadflag != DEAD_NO ||
+		!( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+	{
+		m_flSoulnessHEVLightTime = gpGlobals->time + 0.1f;
+	}
+
 	g_pGameRules->PlayerThink( this );
 
 	if( g_fGameOver )
@@ -3016,6 +3061,7 @@ void CBasePlayer::Spawn( void )
 	}
 	m_hSoulnessGrab = NULL;
 	m_fSoulnessUseConsumed = FALSE;
+	m_flSoulnessHEVLightTime = gpGlobals->time;
 
 	m_flStartCharge = gpGlobals->time;
 	pev->classname = MAKE_STRING( "player" );
