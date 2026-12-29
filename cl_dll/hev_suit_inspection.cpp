@@ -16,10 +16,10 @@ static float s_flSuitDistance = 64.0f;
 
 static void HEV_SuitInspection_RotateLeft( void ) { s_flSuitYaw -= 15.0f; }
 static void HEV_SuitInspection_RotateRight( void ) { s_flSuitYaw += 15.0f; }
-static void HEV_SuitInspection_PitchUp( void ) { s_flSuitPitch = Q_min( s_flSuitPitch + 10.0f, 60.0f ); }
-static void HEV_SuitInspection_PitchDown( void ) { s_flSuitPitch = Q_max( s_flSuitPitch - 10.0f, -60.0f ); }
-static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance = Q_max( s_flSuitDistance - 8.0f, 32.0f ); }
-static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance = Q_min( s_flSuitDistance + 8.0f, 128.0f ); }
+static void HEV_SuitInspection_PitchUp( void ) { s_flSuitPitch += 10.0f; if( s_flSuitPitch > 60.0f ) s_flSuitPitch = 60.0f; }
+static void HEV_SuitInspection_PitchDown( void ) { s_flSuitPitch -= 10.0f; if( s_flSuitPitch < -60.0f ) s_flSuitPitch = -60.0f; }
+static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance -= 8.0f; if( s_flSuitDistance < 32.0f ) s_flSuitDistance = 32.0f; }
+static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance += 8.0f; if( s_flSuitDistance > 128.0f ) s_flSuitDistance = 128.0f; }
 static void HEV_SuitInspection_ResetView( void ) { s_flSuitYaw = 180.0f; s_flSuitPitch = 0.0f; s_flSuitDistance = 64.0f; }
 
 void HEV_SuitInspection_Toggle( void )
@@ -29,12 +29,12 @@ void HEV_SuitInspection_Toggle( void )
 		s_pSuitModel = gEngfuncs.CL_LoadModel( "models/w_suit.mdl", &s_iSuitModelIndex );
 		if( !s_pSuitModel )
 		{
-			gEngfuncs.Con_Printf( "HEV inspection: couldn't load models/w_suit.mdl\\n" );
+			gEngfuncs.Con_Printf( "HEV inspection: couldn't load models/w_suit.mdl\n" );
 			return;
 		}
 		s_bSuitPreview = TRUE;
 		HEV_SuitInspection_ResetView();
-		gEngfuncs.pfnCenterPrint( "HEV SUIT PREVIEW\\nUse soulness_suit_inspect again to close" );
+		gEngfuncs.pfnCenterPrint( "HEV SUIT PREVIEW\nLeft/right: rotate | up/down: tilt\nZoom: zoom_in / zoom_out\nClose: soulness_suit_inspect" );
 		return;
 	}
 
