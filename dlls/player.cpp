@@ -2012,7 +2012,7 @@ void CBasePlayer::PreThink( void )
 
 		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
 			WRITE_BYTE( TE_ELIGHT );
-			WRITE_SHORT( 4095 ); // reserved global light key; not attached to an entity
+			WRITE_SHORT( -ENTINDEX( edict() ) ); // unique reserved key; negative keys cannot match entity indices
 			WRITE_COORD( lightOrigin.x );
 			WRITE_COORD( lightOrigin.y );
 			WRITE_COORD( lightOrigin.z );
