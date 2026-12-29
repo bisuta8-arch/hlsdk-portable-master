@@ -114,6 +114,7 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_FIELD( CBasePlayer, m_tbdPrev, FIELD_TIME ),
 
 	DEFINE_FIELD( CBasePlayer, m_pTank, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_hSoulnessGrab, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_iHideHUD, FIELD_INTEGER ),
 	DEFINE_FIELD( CBasePlayer, m_iFOV, FIELD_INTEGER ),
 
@@ -1508,6 +1509,101 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 	Observer_SetMode( m_iObserverLastMode );
 }
 
+// Soulness physical object interaction. Only func_pushable entities are eligible.
+void CBasePlayer::SoulnessPhysGrabThink( void )
+{
+	CBaseEntity *pGrab = m_hSoulnessGrab;
+
+	if( !r_soulness_physgrab.value || !IsAlive() || IsObserver() )
+	{
+		if( pGrab )
+		{
+			pGrab->pev->movetype = MOVETYPE_PUSHSTEP;
+			pGrab->pev->velocity = g_vecZero;
+		}
+		m_hSoulnessGrab = NULL;
+		return;
+	}
+
+	if( pGrab )
+	{
+		if( !FClassnameIs( pGrab->pev, "func_pushable" ) )
+		{
+			m_hSoulnessGrab = NULL;
+			return;
+		}
+
+		// Press USE again to release the object.
+		if( m_afButtonPressed & IN_USE )
+		{
+			pGrab->pev->movetype = MOVETYPE_PUSHSTEP;
+			pGrab->pev->velocity = g_vecZero;
+			m_hSoulnessGrab = NULL;
+			m_fSoulnessUseConsumed = TRUE;
+			return;
+		}
+
+		UTIL_MakeVectors( pev->v_angle );
+
+		// Primary attack throws the held object instead of firing the weapon.
+		if( m_afButtonPressed & IN_ATTACK )
+		{
+			pGrab->pev->movetype = MOVETYPE_PUSHSTEP;
+			pGrab->pev->velocity = gpGlobals->v_forward * 450.0f + Vector( 0, 0, 120.0f );
+			m_hSoulnessGrab = NULL;
+			pev->button &= ~IN_ATTACK;
+			m_afButtonPressed &= ~IN_ATTACK;
+			return;
+		}
+
+		// Do not fire the active weapon while carrying an object.
+		pev->button &= ~IN_ATTACK;
+		m_afButtonPressed &= ~IN_ATTACK;
+
+		Vector vecTarget = EyePosition() + gpGlobals->v_forward * 96.0f;
+		Vector vecDelta = vecTarget - pGrab->Center();
+		float flDistance = vecDelta.Length();
+
+		if( flDistance > 0.01f )
+		{
+			float flSpeed = Q_min( flDistance * 8.0f, 600.0f );
+			pGrab->pev->velocity = vecDelta * ( flSpeed / flDistance );
+		}
+		else
+			pGrab->pev->velocity = g_vecZero;
+
+		pGrab->pev->avelocity = g_vecZero;
+		return;
+	}
+
+	// Grab only standard movable func_pushable entities; all other USE targets
+	// continue through the original Half-Life PlayerUse implementation.
+	if( m_afButtonPressed & IN_USE )
+	{
+		UTIL_MakeVectors( pev->v_angle );
+
+		Vector vecStart = EyePosition();
+		Vector vecEnd = vecStart + gpGlobals->v_forward * 128.0f;
+		TraceResult tr;
+		UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
+
+		if( tr.pHit )
+		{
+			CBaseEntity *pTarget = CBaseEntity::Instance( tr.pHit );
+			if( pTarget && FClassnameIs( pTarget->pev, "func_pushable" )
+				&& pTarget->pev->movetype == MOVETYPE_PUSHSTEP
+				&& pTarget->pev->solid == SOLID_BBOX )
+			{
+				m_hSoulnessGrab = pTarget;
+				pTarget->pev->movetype = MOVETYPE_FLY;
+				pTarget->pev->velocity = g_vecZero;
+				pTarget->pev->avelocity = g_vecZero;
+				m_fSoulnessUseConsumed = TRUE;
+			}
+		}
+	}
+}
+
 //
 // PlayerUse - handles USE keypress
 //
@@ -1515,6 +1611,10 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 
 void CBasePlayer::PlayerUse( void )
 {
+	// Soulness grab owns the USE key while an object is held or being grabbed.
+	if( m_fSoulnessUseConsumed || m_hSoulnessGrab )
+		return;
+
 	if( IsObserver() )
 		return;
 
@@ -1883,6 +1983,9 @@ void CBasePlayer::PreThink( void )
 	// UNDONE: Do we need auto-repeat?
 	m_afButtonPressed =  buttonsChanged & pev->button;		// The changed ones still down are "pressed"
 	m_afButtonReleased = buttonsChanged & ( ~pev->button );	// The ones not down are "released"
+
+	m_fSoulnessUseConsumed = FALSE;
+	SoulnessPhysGrabThink();
 
 	g_pGameRules->PlayerThink( this );
 
@@ -2905,6 +3008,15 @@ ReturnSpot:
 
 void CBasePlayer::Spawn( void )
 {
+	CBaseEntity *pSoulnessGrab = m_hSoulnessGrab;
+	if( pSoulnessGrab )
+	{
+		pSoulnessGrab->pev->movetype = MOVETYPE_PUSHSTEP;
+		pSoulnessGrab->pev->velocity = g_vecZero;
+	}
+	m_hSoulnessGrab = NULL;
+	m_fSoulnessUseConsumed = FALSE;
+
 	m_flStartCharge = gpGlobals->time;
 	pev->classname = MAKE_STRING( "player" );
 	pev->health = 100;
