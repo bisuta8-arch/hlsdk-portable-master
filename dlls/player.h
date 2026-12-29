@@ -161,6 +161,8 @@ public:
 	BOOL				m_fWeapon;				// Set this to FALSE to force a reset of the current weapon HUD info
 
 	EHANDLE				m_pTank;				// the tank which the player is currently controlling,  NULL if no tank
+	EHANDLE				m_hSoulnessGrab;		// object currently held by Soulness interaction
+	BOOL				m_fSoulnessUseConsumed;
 	float				m_fDeadTime;			// the time at which the player died  (used in PlayerDeathThink())
 
 	BOOL			m_fNoPlayerSound;	// a debugging feature. Player makes no sound if this is true. 
@@ -204,6 +206,7 @@ public:
 	virtual void Jump( void );
 	virtual void Duck( void );
 	virtual void PreThink( void );
+	void SoulnessPhysGrabThink( void );
 	virtual void PostThink( void );
 	virtual Vector GetGunPosition( void );
 	virtual int TakeHealth( float flHealth, int bitsDamageType );
