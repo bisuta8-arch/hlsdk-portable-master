@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "cl_util.h"
 #include "entity_types.h"
+#include "../common/ref_params.h"
 
 static qboolean s_bSuitPreview = FALSE;
 static struct model_s *s_pSuitModel = NULL;
@@ -42,39 +43,59 @@ void HEV_SuitInspection_Toggle( void )
 	gEngfuncs.pfnCenterPrint( "HEV suit preview closed" );
 }
 
-void HEV_SuitInspection_CreateEntity( void )
+static void HEV_SuitInspection_UpdateEntity( void )
 {
 	cl_entity_t *pPlayer;
-	vec3_t viewAngles, forward, right, up;
-	float yaw;
 
-	if( !s_bSuitPreview )
+	if( !s_bSuitPreview || !s_pSuitModel )
 		return;
 
 	pPlayer = gEngfuncs.GetLocalPlayer();
-	if( !pPlayer || !s_pSuitModel )
+	if( !pPlayer )
 		return;
 
-	gEngfuncs.GetViewAngles( viewAngles );
-	gEngfuncs.pfnAngleVectors( viewAngles, forward, right, up );
-
-	// Place the model in front of the player as a first integration test.
+	// Keep a private entity for the renderer; never add it to the world list.
 	s_SuitPreview = *pPlayer;
 	s_SuitPreview.player = 0;
 	s_SuitPreview.model = s_pSuitModel;
 	s_SuitPreview.curstate.modelindex = s_iSuitModelIndex;
-	s_SuitPreview.origin[0] = pPlayer->origin[0] + forward[0] * s_flSuitDistance + right[0] * 12.0f + up[0] * 8.0f;
-	s_SuitPreview.origin[1] = pPlayer->origin[1] + forward[1] * s_flSuitDistance + right[1] * 12.0f + up[1] * 8.0f;
-	s_SuitPreview.origin[2] = pPlayer->origin[2] + forward[2] * s_flSuitDistance + right[2] * 12.0f + up[2] * 8.0f;
-	VectorCopy( s_SuitPreview.origin, s_SuitPreview.curstate.origin );
+	s_SuitPreview.curstate.movetype = MOVETYPE_NONE;
+	s_SuitPreview.curstate.rendermode = kRenderNormal;
+	s_SuitPreview.curstate.renderfx = kRenderFxNone;
+	s_SuitPreview.curstate.renderamt = 255;
+	s_SuitPreview.curstate.scale = 1.0f;
+	s_SuitPreview.curstate.sequence = 0;
+	s_SuitPreview.curstate.frame = 0;
+	s_SuitPreview.curstate.framerate = 1.0f;
+	s_SuitPreview.curstate.animtime = gpGlobals->time;
 
-	yaw = s_flSuitYaw;
-	s_SuitPreview.angles[0] = s_flSuitPitch;
-	s_SuitPreview.angles[1] = yaw;
-	s_SuitPreview.angles[2] = 0.0f;
+	VectorClear( s_SuitPreview.origin );
+	VectorClear( s_SuitPreview.curstate.origin );
+	VectorSet( s_SuitPreview.angles, s_flSuitPitch, s_flSuitYaw, 0.0f );
 	VectorCopy( s_SuitPreview.angles, s_SuitPreview.curstate.angles );
+}
 
-	gEngfuncs.CL_CreateVisibleEntity( ET_NORMAL, &s_SuitPreview );
+extern "C"
+{
+void DLLEXPORT HUD_GetHEVInspectionParams( hev_inspection_params_t *params )
+{
+	if( !params )
+		return;
+
+	memset( params, 0, sizeof( *params ));
+	if( !s_bSuitPreview || !s_pSuitModel )
+		return;
+
+	HEV_SuitInspection_UpdateEntity();
+	if( !s_SuitPreview.model )
+		return;
+
+	params->active = TRUE;
+	params->entity = &s_SuitPreview;
+	params->yaw = s_flSuitYaw;
+	params->pitch = s_flSuitPitch;
+	params->distance = s_flSuitDistance;
+}
 }
 
 void HEV_SuitInspection_Init( void )
