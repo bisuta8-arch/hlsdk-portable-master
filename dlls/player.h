@@ -163,6 +163,7 @@ public:
 	EHANDLE				m_pTank;				// the tank which the player is currently controlling,  NULL if no tank
 	EHANDLE				m_hSoulnessGrab;		// object currently held by Soulness interaction
 	BOOL				m_fSoulnessUseConsumed;
+	float				m_flSoulnessHEVLightTime;	// next HEV light network update
 	float				m_fDeadTime;			// the time at which the player died  (used in PlayerDeathThink())
 
 	BOOL			m_fNoPlayerSound;	// a debugging feature. Player makes no sound if this is true. 
