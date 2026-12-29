@@ -135,26 +135,75 @@ int __MsgFunc_GameMode( const char *pszName, int iSize, void *pbuf )
 	return gHUD.MsgFunc_GameMode( pszName, iSize, pbuf );
 }
 
-// TFFree Command Menu
-// Toggle the engine-owned Soulness Renderer cvar from the client DLL.
+// Soulness Renderer controls. These commands change engine-owned cvars.
 void __CmdFunc_ToggleSoulnessRenderer( void )
 {
 	if( !gEngfuncs.pfnGetCvarPointer( "gl_renderer" ) )
 	{
-		gEngfuncs.Con_Printf( "Soulness Renderer: gl_renderer cvar is not available in this engine build.\\n" );
+		gEngfuncs.Con_Printf( "Soulness Renderer: gl_renderer cvar is not available in this engine build.\n" );
 		return;
 	}
 
 	if( gEngfuncs.pfnGetCvarFloat( "gl_renderer" ) >= 0.5f )
 	{
-		ClientCmd( "gl_renderer 0\\n" );
-		gEngfuncs.Con_Printf( "Soulness Renderer: disabled.\\n" );
+		ClientCmd( "gl_renderer 0\n" );
+		gEngfuncs.Con_Printf( "Soulness Renderer: disabled.\n" );
 	}
 	else
 	{
-		ClientCmd( "gl_renderer 1\\n" );
-		gEngfuncs.Con_Printf( "Soulness Renderer: enabled.\\n" );
+		ClientCmd( "gl_renderer 1\n" );
+		gEngfuncs.Con_Printf( "Soulness Renderer: enabled.\n" );
 	}
+}
+
+void __CmdFunc_ToggleSoulnessSSR( void )
+{
+	if( !gEngfuncs.pfnGetCvarPointer( "r_soulness_ssr" ) )
+	{
+		gEngfuncs.Con_Printf( "Soulness SSR: r_soulness_ssr cvar is not available in this engine build.\n" );
+		return;
+	}
+
+	if( gEngfuncs.pfnGetCvarFloat( "r_soulness_ssr" ) >= 0.5f )
+	{
+		ClientCmd( "r_soulness_ssr 0\n" );
+		gEngfuncs.Con_Printf( "Soulness SSR: disabled.\n" );
+	}
+	else
+	{
+		ClientCmd( "r_soulness_ssr 1\n" );
+		gEngfuncs.Con_Printf( "Soulness SSR: enabled.\n" );
+	}
+}
+
+// Cycle through useful intensity presets. The engine cvar is clamped to 0..3.
+void __CmdFunc_CycleSoulnessSSRIntensity( void )
+{
+	static const float levels[] = { 0.5f, 1.0f, 1.5f, 2.0f, 3.0f };
+	const int levelCount = sizeof( levels ) / sizeof( levels[0] );
+	int nextLevel = 0;
+
+	if( !gEngfuncs.pfnGetCvarPointer( "r_soulness_ssr_intensity" ) )
+	{
+		gEngfuncs.Con_Printf( "Soulness SSR: r_soulness_ssr_intensity cvar is not available in this engine build yet.\n" );
+		return;
+	}
+
+	float current = gEngfuncs.pfnGetCvarFloat( "r_soulness_ssr_intensity" );
+	for( int i = 0; i < levelCount; ++i )
+	{
+		if( current < levels[i] - 0.01f )
+		{
+			nextLevel = i;
+			break;
+		}
+		nextLevel = ( i + 1 ) % levelCount;
+	}
+
+	char command[64];
+	sprintf( command, "r_soulness_ssr_intensity %.1f\n", levels[nextLevel] );
+	ClientCmd( command );
+	gEngfuncs.Con_Printf( "Soulness SSR intensity: %.1f\n", levels[nextLevel] );
 }
 
 void __CmdFunc_OpenCommandMenu( void )
@@ -327,6 +376,8 @@ void CHud::Init( void )
 	HOOK_COMMAND( "ForceCloseCommandMenu", ForceCloseCommandMenu );
 	HOOK_COMMAND( "special", InputPlayerSpecial );
 	HOOK_COMMAND( "soulness_renderer", ToggleSoulnessRenderer );
+	HOOK_COMMAND( "soulness_ssr", ToggleSoulnessSSR );
+	HOOK_COMMAND( "soulness_ssr_intensity", CycleSoulnessSSRIntensity );
 
 	HOOK_MESSAGE( ValClass );
 	HOOK_MESSAGE( TeamNames );
