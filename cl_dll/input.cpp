@@ -1006,6 +1006,10 @@ int CL_ButtonBits( int bResetState )
 		bits |= IN_SCORE;
 	}
 
+	// Suppress weapon actions for the entire inspection transition.
+	if( HandInspection_IsActive() )
+		bits &= ~( IN_ATTACK | IN_ATTACK2 | IN_RELOAD );
+
 	if( bResetState )
 	{
 		in_attack.state &= ~2;
