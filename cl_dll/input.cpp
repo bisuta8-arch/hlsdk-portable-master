@@ -13,6 +13,7 @@
 // rights reserved.
 
 #include "hud.h"
+#include "hev_inspection.h"
 #include "hand_inspection.h"
 #include "cl_util.h"
 #include "camera.h"
@@ -1062,6 +1063,46 @@ void CL_ResetButtonBits( int bits )
 InitInput
 ============
 */
+static void HEVInspection_Command( void )
+{
+    HEVInspection_Toggle();
+}
+
+static void HEVInspection_OverviewCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_OVERVIEW );
+}
+
+static void HEVInspection_HelmetCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_HELMET );
+}
+
+static void HEVInspection_ChestCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_CHEST );
+}
+
+static void HEVInspection_ArmsCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_ARMS );
+}
+
+static void HEVInspection_GlovesCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_GLOVES );
+}
+
+static void HEVInspection_LegsCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_LEGS );
+}
+
+static void HEVInspection_BootsCommand( void )
+{
+    HEVInspection_SetSection( HEV_INSPECTION_BOOTS );
+}
+
 static void HandInspection_Command( void )
 {
 	HandInspection_Toggle();
@@ -1094,7 +1135,16 @@ static void HandInspection_SleevesCommand( void )
 
 void InitInput( void )
 {
+	HEVInspection_Reset();
 	HandInspection_Reset();
+	gEngfuncs.pfnAddCommand( "soulness_inspect_hev", HEVInspection_Command );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_overview", HEVInspection_OverviewCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_helmet", HEVInspection_HelmetCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_chest", HEVInspection_ChestCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_arms", HEVInspection_ArmsCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_gloves", HEVInspection_GlovesCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_legs", HEVInspection_LegsCommand );
+	gEngfuncs.pfnAddCommand( "soulness_hev_inspect_boots", HEVInspection_BootsCommand );
 	gEngfuncs.pfnAddCommand( "soulness_inspect_hands", HandInspection_Command );
 	gEngfuncs.pfnAddCommand( "soulness_inspect_both", HandInspection_BothCommand );
 	gEngfuncs.pfnAddCommand( "soulness_inspect_left", HandInspection_LeftCommand );
