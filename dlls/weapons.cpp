@@ -591,6 +591,11 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 	if( pOther->AddPlayerItem( this ) )
 	{
 		AttachToPlayer( pPlayer );
+
+		// Automatically draw a newly picked-up weapon.
+		if( pPlayer->m_pActiveItem != this )
+			pPlayer->SwitchWeapon( this );
+
 		EMIT_SOUND( ENT( pPlayer->pev ), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
 	}
 
@@ -1337,6 +1342,7 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 	int i;
 
 	// dole out ammo
+	BOOL bSwitchedWeapon = FALSE;
 	for( i = 0; i < MAX_AMMO_SLOTS; i++ )
 	{
 		if( !FStringNull( m_rgiszAmmo[i] ) )
@@ -1401,6 +1407,15 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 				if( pPlayer->AddPlayerItem( pItem ) )
 				{
 					pItem->AttachToPlayer( pPlayer );
+
+					// Draw the first newly acquired weapon from this weapon box.
+					if( !bSwitchedWeapon )
+					{
+						if( pPlayer->m_pActiveItem == pItem )
+							bSwitchedWeapon = TRUE;
+						else
+							bSwitchedWeapon = pPlayer->SwitchWeapon( pItem );
+					}
 				}
 			}
 		}
