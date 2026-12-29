@@ -3013,6 +3013,120 @@ Numtouch and touchindex[] will be set if any of the physents
 were contacted during the move.
 =============
 */
+/*
+====================
+PM_WallClimbMove
+
+Shared client/server wall-climbing movement.  iuser4 stores the active
+state and vuser1 stores the last wall normal; these are player mod fields
+and do not change the playermove_t ABI.
+====================
+*/
+static qboolean PM_WallClimbMove( void )
+{
+	pmtrace_t trace;
+	vec3_t start, end, normal, tangent, wishvel;
+	float wishspeed, center;
+	qboolean jumpPressed;
+
+	jumpPressed = ( ( pmove->cmd.buttons & IN_JUMP ) &&
+		!( pmove->oldbuttons & IN_JUMP ) );
+
+	center = ( pmove->player_mins[pmove->usehull][2] +
+		pmove->player_maxs[pmove->usehull][2] ) * 0.5f;
+	VectorCopy( pmove->origin, start );
+	start[2] += center;
+
+	if( pmove->iuser4 == 1 )
+	{
+		/* A fresh jump press pushes the player away from the wall. */
+		if( jumpPressed )
+		{
+			VectorCopy( pmove->vuser1, normal );
+			VectorScale( normal, 220.0f, pmove->velocity );
+			pmove->velocity[2] += 110.0f;
+			pmove->iuser4 = 0;
+			pmove->oldbuttons |= IN_JUMP;
+			pmove->onground = -1;
+			return false;
+		}
+
+		/* Keep checking the same wall, rather than relying on stale contact. */
+		VectorMA( start, -40.0f, pmove->vuser1, end );
+		trace = pmove->PM_PlayerTrace( start, end, PM_NORMAL, -1 );
+		if( trace.fraction == 1.0f || trace.startsolid ||
+			fabs( trace.plane.normal[2] ) > 0.25f )
+		{
+			pmove->iuser4 = 0;
+			return false;
+		}
+
+		VectorCopy( trace.plane.normal, normal );
+		VectorCopy( normal, pmove->vuser1 );
+
+		/* Forward/back climb vertically; strafe moves along the wall. */
+		tangent[0] = -normal[1];
+		tangent[1] = normal[0];
+		tangent[2] = 0.0f;
+		VectorNormalize( tangent );
+
+		wishvel[0] = tangent[0] * pmove->cmd.sidemove;
+		wishvel[1] = tangent[1] * pmove->cmd.sidemove;
+		wishvel[2] = pmove->cmd.forwardmove;
+
+		wishspeed = sqrt( wishvel[0] * wishvel[0] +
+			wishvel[1] * wishvel[1] + wishvel[2] * wishvel[2] );
+		if( wishspeed > pmove->maxspeed && wishspeed > 0.0f )
+			VectorScale( wishvel, pmove->maxspeed / wishspeed, wishvel );
+
+		VectorCopy( wishvel, pmove->velocity );
+		pmove->onground = -1;
+		pmove->waterjumptime = 0;
+		PM_FlyMove();
+
+		/* A ledge or corner ends the climb cleanly on the next frame. */
+		VectorCopy( pmove->origin, start );
+		start[2] += center;
+		VectorMA( start, -40.0f, normal, end );
+		trace = pmove->PM_PlayerTrace( start, end, PM_NORMAL, -1 );
+		if( trace.fraction == 1.0f || trace.startsolid ||
+			fabs( trace.plane.normal[2] ) > 0.25f )
+			pmove->iuser4 = 0;
+		else
+			VectorCopy( trace.plane.normal, pmove->vuser1 );
+
+		if( pmove->cmd.buttons & IN_JUMP )
+			pmove->oldbuttons |= IN_JUMP;
+		else
+			pmove->oldbuttons &= ~IN_JUMP;
+
+		return true;
+	}
+
+	/* Do not start a climb while dead, swimming, on a ladder or frozen. */
+	if( !jumpPressed || pmove->dead || pmove->waterlevel >= 2 ||
+		pmove->flags & FL_FROZEN || pmove->movetype != MOVETYPE_WALK )
+		return false;
+
+	/* Use the player's horizontal view direction to find a nearby wall. */
+	end[0] = start[0] + pmove->forward[0] * 32.0f;
+	end[1] = start[1] + pmove->forward[1] * 32.0f;
+	end[2] = start[2];
+	trace = pmove->PM_PlayerTrace( start, end, PM_NORMAL, -1 );
+	if( trace.fraction == 1.0f || trace.startsolid ||
+		fabs( trace.plane.normal[2] ) > 0.25f )
+		return false;
+
+	VectorCopy( trace.plane.normal, pmove->vuser1 );
+	pmove->iuser4 = 1;
+	pmove->oldbuttons |= IN_JUMP;
+	pmove->onground = -1;
+	pmove->velocity[0] = 0.0f;
+	pmove->velocity[1] = 0.0f;
+	pmove->velocity[2] = 0.0f;
+	return true;
+}
+
 void PM_PlayerMove( qboolean server )
 {
 	physent_t *pLadder = NULL;
