@@ -101,6 +101,13 @@ void DLLEXPORT HUD_GetHEVInspectionParams( hev_inspection_params_t *params )
 
 void HEV_SuitInspection_Init( void )
 {
+	// Do not retain a model pointer across client/map reinitialization.
+	s_bSuitPreview = FALSE;
+	s_pSuitModel = NULL;
+	s_iSuitModelIndex = 0;
+	memset( &s_SuitPreview, 0, sizeof( s_SuitPreview ));
+	HEV_SuitInspection_ResetView();
+
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect", HEV_SuitInspection_Toggle );
 	gEngfuncs.pfnAddCommand( "soulness_suit_left", HEV_SuitInspection_RotateLeft );
 	gEngfuncs.pfnAddCommand( "soulness_suit_right", HEV_SuitInspection_RotateRight );
