@@ -87,4 +87,16 @@ typedef struct ref_overview_s
 	float		flZoom;
 } ref_overview_t;
 
+struct cl_entity_s;
+
+typedef struct hev_inspection_params_s
+{
+	int active;
+	struct cl_entity_s *entity;
+	float yaw;
+	float pitch;
+	float distance;
+	int x, y, width, height;
+} hev_inspection_params_t;
+
 #endif//REF_PARAMS_H
