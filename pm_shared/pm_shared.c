@@ -3252,6 +3252,11 @@ void PM_PlayerMove( qboolean server )
 		VectorSubtract( pmove->velocity, pmove->basevelocity, pmove->velocity );
 		break;
 	case MOVETYPE_WALK:
+		if( pLadder )
+			pmove->iuser4 = 0;
+		else if( PM_WallClimbMove() )
+			break;
+
 		if( !PM_InWater() )
 		{
 			PM_AddCorrectGravity();
