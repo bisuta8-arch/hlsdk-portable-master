@@ -25,7 +25,7 @@ void HandInspection_Toggle( void )
     s_handInspectionRequested = !s_handInspectionRequested;
 
     if( s_handInspectionRequested )
-        gEngfuncs.Con_Printf( "Hand inspection: enabled (%s)\\n", HandInspection_ModeName( s_handInspectionMode ) );
+        gEngfuncs.Con_Printf( "Hand inspection: enabled (%s)\n", HandInspection_ModeName( s_handInspectionMode ) );
     else
         gEngfuncs.Con_Printf( "Hand inspection: disabled\\n" );
 }
