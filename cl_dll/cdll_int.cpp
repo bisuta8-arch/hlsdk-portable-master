@@ -48,6 +48,7 @@ void *g_pKeepVGUISupport = (void *)InitVGUISupportAPI;
 void InitInput( void );
 void EV_HookEvents( void );
 void IN_Commands( void );
+void HEV_SuitInspection_Init( void );
 
 /*
 ========================== 
@@ -223,6 +224,7 @@ the hud variables.
 void DLLEXPORT HUD_Init( void )
 {
 	InitInput();
+	HEV_SuitInspection_Init();
 	gHUD.Init();
 	Scheme_Init();
 }
