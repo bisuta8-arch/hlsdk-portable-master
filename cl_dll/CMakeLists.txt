@@ -90,6 +90,7 @@ set (CLDLL_SOURCES
 	flashlight.cpp
 	GameStudioModelRenderer.cpp
 	geiger.cpp
+	hev_suit_inspection.cpp
 	health.cpp
 	hud.cpp
 	hud_msg.cpp
