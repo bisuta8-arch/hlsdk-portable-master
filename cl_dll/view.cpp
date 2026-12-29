@@ -26,6 +26,7 @@
 #include "shake.h"
 #include "hltv.h"
 #include "view.h"
+#include "hand_inspection.h"
 
 // Spectator Mode
 extern "C" 
@@ -775,6 +776,23 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 		VectorCopy( view->origin, view->latched.prevorigin );
 		VectorCopy( view->angles, view->curstate.angles );
 		VectorCopy( view->angles, view->latched.prevangles );
+	}
+
+	// Smoothly lower the combined weapon/viewmodel to expose the hands.
+	{
+		float inspectBlend = HandInspection_Update( pparams->frametime );
+		if( inspectBlend > 0.0f )
+		{
+			for( int axis = 0; axis < 3; axis++ )
+			{
+				view->origin[axis] += ( -2.5f * pparams->forward[axis]
+					+ 1.5f * pparams->right[axis]
+					- 2.0f * pparams->up[axis] ) * inspectBlend;
+			}
+			view->angles[PITCH] -= 7.0f * inspectBlend;
+			view->angles[YAW] += 4.0f * inspectBlend;
+			view->angles[ROLL] += 3.0f * inspectBlend;
+		}
 	}
 
 	lasttime = pparams->time;
