@@ -3032,6 +3032,13 @@ static qboolean PM_WallClimbMove( void )
 	jumpPressed = ( ( pmove->cmd.buttons & IN_JUMP ) &&
 		!( pmove->oldbuttons & IN_JUMP ) );
 
+	if( pmove->iuser4 == 1 && ( pmove->dead || pmove->waterlevel >= 2 ||
+		( pmove->flags & FL_FROZEN ) || pmove->movetype != MOVETYPE_WALK ) )
+	{
+		pmove->iuser4 = 0;
+		return false;
+	}
+
 	center = ( pmove->player_mins[pmove->usehull][2] +
 		pmove->player_maxs[pmove->usehull][2] ) * 0.5f;
 	VectorCopy( pmove->origin, start );
