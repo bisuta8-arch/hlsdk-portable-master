@@ -160,19 +160,19 @@ void __CmdFunc_ToggleSoulnessGI( void )
 {
 	if( !gEngfuncs.pfnGetCvarPointer( "r_soulness_gi" ) )
 	{
-		gEngfuncs.Con_Printf( "Soulness GI: r_soulness_gi cvar is not available in this engine build.\\n" );
+		gEngfuncs.Con_Printf( "Soulness GI: r_soulness_gi cvar is not available in this engine build.\n" );
 		return;
 	}
 
 	if( gEngfuncs.pfnGetCvarFloat( "r_soulness_gi" ) >= 0.5f )
 	{
-		ClientCmd( "r_soulness_gi 0\\n" );
-		gEngfuncs.Con_Printf( "Soulness GI: disabled.\\n" );
+		ClientCmd( "r_soulness_gi 0\n" );
+		gEngfuncs.Con_Printf( "Soulness GI: disabled.\n" );
 	}
 	else
 	{
-		ClientCmd( "r_soulness_gi 1\\n" );
-		gEngfuncs.Con_Printf( "Soulness GI: enabled.\\n" );
+		ClientCmd( "r_soulness_gi 1\n" );
+		gEngfuncs.Con_Printf( "Soulness GI: enabled.\n" );
 	}
 }
 
