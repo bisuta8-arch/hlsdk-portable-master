@@ -44,11 +44,15 @@ int giDmgHeight, giDmgWidth;
 // -----------------------------------------------------------------------------
 static float g_flHeartbeatNextBeat = 0.0f;
 static float g_flHeartbeatDamageUntil = 0.0f;
+static float g_flPainEffectUntil = 0.0f;
+static float g_flPainEffectStrength = 0.0f;
 
 static void HUD_HeartbeatReset( void )
 {
 	g_flHeartbeatNextBeat = 0.0f;
 	g_flHeartbeatDamageUntil = 0.0f;
+	g_flPainEffectUntil = 0.0f;
+	g_flPainEffectStrength = 0.0f;
 }
 
 static void HUD_HeartbeatPlaySound( const char *sound, float volume, float bpm )
@@ -119,6 +123,29 @@ static void HUD_HeartbeatThink( int playerHealth )
 
 static void HUD_HeartbeatDrawPulse( float flTime )
 {
+	float painFade = 0.0f;
+	if( gEngfuncs.pfnGetCvarFloat( "cl_pain_effect" ) >= 0.5f &&
+		flTime < g_flPainEffectUntil )
+	{
+		float duration = 0.85f;
+		painFade = ( g_flPainEffectUntil - flTime ) / duration;
+		if( painFade < 0.0f ) painFade = 0.0f;
+		if( painFade > 1.0f ) painFade = 1.0f;
+		painFade = painFade * painFade;
+	}
+
+	// The damage flash is independent of the HEV suit and heartbeat toggle.
+	if( painFade > 0.0f )
+	{
+		float painScale = gEngfuncs.pfnGetCvarFloat( "cl_pain_intensity" );
+		if( painScale < 0.0f ) painScale = 0.0f;
+		if( painScale > 1.5f ) painScale = 1.5f;
+		int flashAlpha = (int)( painFade * g_flPainEffectStrength * painScale * 34.0f );
+		if( flashAlpha > 48 ) flashAlpha = 48;
+		if( flashAlpha > 0 )
+			FillRGBA( 0, 0, ScreenWidth, ScreenHeight, 150, 8, 14, flashAlpha );
+	}
+
 	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
 		gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_hud" ) < 0.5f ||
 		!( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) ||
@@ -138,16 +165,17 @@ static void HUD_HeartbeatDrawPulse( float flTime )
 
 	float pulse = 0.5f + 0.5f * sin( flTime * bpm * 6.2831853f / 60.0f );
 	float severity = ( 100.0f - health ) / 100.0f;
-	// Keep a subtle pulse even at full health; make it clearly stronger as
-	// the player approaches a critical state or receives damage.
-	int alpha = (int)( ( 16.0f + severity * 58.0f ) * ( 0.30f + pulse * 0.70f ) );
-	if( alpha > 96 ) alpha = 96;
+	int alpha = (int)( ( 18.0f + severity * 62.0f ) * ( 0.25f + pulse * 0.75f ) );
+	if( alpha > 100 ) alpha = 100;
+
+	// A brief impact response is layered over the heartbeat vignette.
+	alpha += (int)( painFade * g_flPainEffectStrength * 34.0f );
+	if( alpha > 120 ) alpha = 120;
+
 	int thickness = ScreenWidth / 22;
 	if( thickness < 10 ) thickness = 10;
 	if( thickness > 56 ) thickness = 56;
 
-	// Four translucent red edge bands create a visible, resolution-scaled
-	// heartbeat vignette without requiring an additional texture or shader.
 	FillRGBA( 0, 0, ScreenWidth, thickness, 210, 12, 20, alpha );
 	FillRGBA( 0, ScreenHeight - thickness, ScreenWidth, thickness, 210, 12, 20, alpha );
 	FillRGBA( 0, thickness, thickness, ScreenHeight - thickness * 2, 210, 12, 20, alpha );
@@ -181,6 +209,8 @@ int CHudHealth::Init( void )
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_damage_boost", "1", FCVAR_ARCHIVE );
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_hud", "1", FCVAR_ARCHIVE );
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_sound", "player/heartbeat.wav", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_pain_effect", "1", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_pain_intensity", "0.8", FCVAR_ARCHIVE );
 	m_iHealth = 100;
 	m_fFade = 0;
 	m_iFlags = 0;
@@ -257,7 +287,14 @@ int CHudHealth::MsgFunc_Damage( const char *pszName, int iSize, void *pbuf )
 
 	// Actually took damage?
 	if( damageTaken > 0 )
+	{
 		g_flHeartbeatDamageUntil = gHUD.m_flTime + 3.0f;
+		float strength = (float)damageTaken / 35.0f;
+		if( strength < 0.35f ) strength = 0.35f;
+		if( strength > 1.0f ) strength = 1.0f;
+		g_flPainEffectStrength = strength;
+		g_flPainEffectUntil = gHUD.m_flTime + 0.85f;
+	}
 	if( damageTaken > 0 || armor > 0 )
 	{
 		CalcDamageDirection( vecFrom );
