@@ -117,6 +117,40 @@ static void HUD_HeartbeatThink( int playerHealth )
 	}
 }
 
+static void HUD_HeartbeatDrawPulse( float flTime )
+{
+	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
+		gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_hud" ) < 0.5f ||
+		!( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) ||
+		gHUD.m_iHealth <= 0 )
+		return;
+
+	float health = (float)gHUD.m_iHealth;
+	if( health > 100.0f ) health = 100.0f;
+	float bpm = 62.0f + ( 100.0f - health ) * 0.62f;
+	float minHealth = gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_min_health" );
+	if( health <= minHealth )
+		bpm += 18.0f;
+	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_damage_boost" ) >= 0.5f &&
+		gHUD.m_flTime < g_flHeartbeatDamageUntil )
+		bpm += 32.0f;
+	if( bpm > 150.0f ) bpm = 150.0f;
+
+	float pulse = 0.5f + 0.5f * sin( flTime * bpm * 6.2831853f / 60.0f );
+	float severity = ( 100.0f - health ) / 100.0f;
+	int alpha = (int)( ( 5.0f + severity * 30.0f ) * ( 0.35f + pulse * 0.65f ) );
+	int thickness = ScreenWidth / 28;
+	if( thickness < 8 ) thickness = 8;
+	if( thickness > 42 ) thickness = 42;
+
+	// Four translucent red edge bands create a readable, resolution-scaled
+	// heartbeat vignette without requiring an additional texture or shader.
+	FillRGBA( 0, 0, ScreenWidth, thickness, 190, 18, 24, alpha );
+	FillRGBA( 0, ScreenHeight - thickness, ScreenWidth, thickness, 190, 18, 24, alpha );
+	FillRGBA( 0, thickness, thickness, ScreenHeight - thickness * 2, 190, 18, 24, alpha );
+	FillRGBA( ScreenWidth - thickness, thickness, thickness, ScreenHeight - thickness * 2, 190, 18, 24, alpha );
+}
+
 int giDmgFlags[NUM_DMG_TYPES] =
 {
 	DMG_POISON,
@@ -270,6 +304,7 @@ void CHudHealth::GetPainColor( int &r, int &g, int &b )
 int CHudHealth::Draw( float flTime )
 {
 	HUD_HeartbeatThink( m_iHealth );
+	HUD_HeartbeatDrawPulse( flTime );
 	int r, g, b;
 	int a = 0, x, y;
 	int HealthWidth;
