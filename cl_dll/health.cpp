@@ -122,10 +122,10 @@ static void HUD_HeartbeatDrawPulse( float flTime )
 	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
 		gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_hud" ) < 0.5f ||
 		!( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) ||
-		gHUD.m_iHealth <= 0 )
+		gHUD.m_Health.m_iHealth <= 0 )
 		return;
 
-	float health = (float)gHUD.m_iHealth;
+	float health = (float)gHUD.m_Health.m_iHealth;
 	if( health > 100.0f ) health = 100.0f;
 	float bpm = 62.0f + ( 100.0f - health ) * 0.62f;
 	float minHealth = gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_min_health" );
