@@ -125,6 +125,7 @@ int CHudHealth::Init( void )
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_volume", "0.65", FCVAR_ARCHIVE );
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_min_health", "25", FCVAR_ARCHIVE );
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_damage_boost", "1", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_hud", "1", FCVAR_ARCHIVE );
 	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_sound", "player/heartbeat.wav", FCVAR_ARCHIVE );
 	m_iHealth = 100;
 	m_fFade = 0;
@@ -283,6 +284,32 @@ int CHudHealth::Draw( float flTime )
 		a = 255;
 
 	GetPainColor( r, g, b );
+
+	// Let the health indicator subtly pulse with the heartbeat. The effect
+	// strengthens as health falls and remains independent of screen resolution.
+	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_hud" ) >= 0.5f &&
+		( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) && m_iHealth > 0 )
+	{
+		float health = (float)m_iHealth;
+		if( health > 100.0f ) health = 100.0f;
+		float bpm = 62.0f + ( 100.0f - health ) * 0.62f;
+		if( health <= gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_min_health" ) )
+			bpm += 18.0f;
+		if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_damage_boost" ) >= 0.5f &&
+			gHUD.m_flTime < g_flHeartbeatDamageUntil )
+			bpm += 32.0f;
+		if( bpm > 150.0f ) bpm = 150.0f;
+		float pulse = 0.5f + 0.5f * sin( flTime * bpm * 6.2831853f / 60.0f );
+		float strength = ( 100.0f - health ) / 100.0f;
+		float alphaScale = 1.0f - strength * 0.12f + strength * pulse * 0.22f;
+		a = (int)( (float)a * alphaScale );
+		if( health <= 25.0f )
+		{
+			r = (int)( (float)r * ( 0.85f + pulse * 0.15f ) );
+			g = (int)( (float)g * ( 0.70f + pulse * 0.30f ) );
+		}
+	}
+
 	ScaleColors( r, g, b, a );
 
 	// Only draw health if we have the suit.
