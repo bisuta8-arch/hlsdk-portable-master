@@ -61,12 +61,24 @@ void HEV_SuitInspection_Toggle( void )
 static qboolean HEV_SuitInspection_UpdateEntity( void )
 {
 	cl_entity_t *pPlayer;
+	cl_entity_t *pViewModel;
 
-	if( !s_bSuitPreview || !s_pSuitModel )
+	if( !s_bSuitPreview )
 		return FALSE;
 
 	pPlayer = gEngfuncs.GetLocalPlayer();
 	if( !pPlayer )
+		return FALSE;
+
+	// The renderer reads its live view entity for model_type 1. Validate it
+	// here as well, but do not replace it with the HEV suit preview entity.
+	if( s_iSuitInspectionModelType == 1 )
+	{
+		pViewModel = gEngfuncs.GetViewModel();
+		return ( pViewModel && pViewModel->model ) ? TRUE : FALSE;
+	}
+
+	if( !s_pSuitModel )
 		return FALSE;
 
 	// Keep a private entity for the renderer; never add it to the world list.
@@ -101,7 +113,10 @@ void DLLEXPORT HUD_GetHEVInspectionParams( hev_inspection_params_t *params )
 		return;
 
 	memset( params, 0, sizeof( *params ));
-	if( !s_bSuitPreview || !s_pSuitModel )
+	if( !s_bSuitPreview )
+		return;
+
+	if( s_iSuitInspectionModelType == 0 && !s_pSuitModel )
 		return;
 
 	if( !HEV_SuitInspection_UpdateEntity() )
