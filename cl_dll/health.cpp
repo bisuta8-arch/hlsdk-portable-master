@@ -51,18 +51,18 @@ static void HUD_HeartbeatReset( void )
 	g_flHeartbeatDamageUntil = 0.0f;
 }
 
-static void HUD_HeartbeatThink( void )
+static void HUD_HeartbeatThink( int playerHealth )
 {
 	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
 		!( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) ||
-		m_iHealth <= 0 )
+		playerHealth <= 0 )
 	{
 		g_flHeartbeatNextBeat = 0.0f;
 		return;
 	}
 
 	float now = gHUD.m_flTime;
-	float health = (float)m_iHealth;
+	float health = (float)playerHealth;
 	if( health > 100.0f ) health = 100.0f;
 	if( health < 0.0f ) health = 0.0f;
 
@@ -251,7 +251,7 @@ void CHudHealth::GetPainColor( int &r, int &g, int &b )
 
 int CHudHealth::Draw( float flTime )
 {
-	HUD_HeartbeatThink();
+	HUD_HeartbeatThink( m_iHealth );
 	int r, g, b;
 	int a = 0, x, y;
 	int HealthWidth;
