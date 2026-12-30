@@ -51,6 +51,23 @@ static void HUD_HeartbeatReset( void )
 	g_flHeartbeatDamageUntil = 0.0f;
 }
 
+static void HUD_HeartbeatPlaySound( const char *sound, float volume, float bpm )
+{
+	// Xash3D exposes pitch-controlled playback through its extended client API.
+	// Keep the classic GoldSrc sound call as the compatibility fallback.
+	if( IsXashFWGS() && gEngfuncs.pfnPlaySoundByNameAtPitch )
+	{
+		int pitch = (int)( 100.0f + ( bpm - 62.0f ) * 0.35f );
+		if( pitch < 90 ) pitch = 90;
+		if( pitch > 130 ) pitch = 130;
+		gEngfuncs.pfnPlaySoundByNameAtPitch( sound, volume, pitch );
+	}
+	else
+	{
+		PlaySound( sound, volume );
+	}
+}
+
 static void HUD_HeartbeatThink( int playerHealth )
 {
 	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
@@ -95,7 +112,7 @@ static void HUD_HeartbeatThink( int playerHealth )
 		volume *= 0.55f + severity * 0.45f;
 
 		if( sound && sound[0] )
-			PlaySound( sound, volume );
+			HUD_HeartbeatPlaySound( sound, volume, bpm );
 		g_flHeartbeatNextBeat = now + interval;
 	}
 }
