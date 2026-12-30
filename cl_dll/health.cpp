@@ -172,14 +172,12 @@ static void HUD_HeartbeatDrawPulse( float flTime )
 	alpha += (int)( painFade * g_flPainEffectStrength * 34.0f );
 	if( alpha > 120 ) alpha = 120;
 
-	int thickness = ScreenWidth / 22;
-	if( thickness < 10 ) thickness = 10;
-	if( thickness > 56 ) thickness = 56;
-
-	FillRGBA( 0, 0, ScreenWidth, thickness, 210, 12, 20, alpha );
-	FillRGBA( 0, ScreenHeight - thickness, ScreenWidth, thickness, 210, 12, 20, alpha );
-	FillRGBA( 0, thickness, thickness, ScreenHeight - thickness * 2, 210, 12, 20, alpha );
-	FillRGBA( ScreenWidth - thickness, thickness, thickness, ScreenHeight - thickness * 2, 210, 12, 20, alpha );
+	// Pulse the entire rendered image with a very subtle warm brightness
+	// overlay instead of drawing red bands around the screen. The pulse is
+	// synchronized with the heartbeat and becomes stronger at low health.
+	int imagePulseAlpha = 2 + (int)( severity * 8.0f + pulse * ( 3.0f + severity * 9.0f ) );
+	if( imagePulseAlpha > 20 ) imagePulseAlpha = 20;
+	FillRGBA( 0, 0, ScreenWidth, ScreenHeight, 255, 232, 218, imagePulseAlpha );
 }
 
 int giDmgFlags[NUM_DMG_TYPES] =
