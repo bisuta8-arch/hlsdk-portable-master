@@ -17,6 +17,9 @@ static int s_iSuitInspectionModelType = 0; // 0 = HEV suit, 1 = first-person mod
 static int s_iViewModelSelection = -1; // -1 = currently equipped viewmodel
 static struct model_s *s_pSelectedViewModel = NULL;
 static int s_iSelectedViewModelIndex = 0;
+static struct model_s *s_pHEVHandModel = NULL;
+static int s_iHEVHandModelIndex = 0;
+static const char *s_HEVHandModelPath = "models/hev/v_hev_hand.mdl";
 
 static const char *s_ViewModelPaths[] =
 {
@@ -119,6 +122,32 @@ static void HEV_SuitInspection_PrevViewModel( void )
 	HEV_SuitInspection_SelectViewModel( s_iViewModelSelection - 1 );
 }
 
+static void HEV_SuitInspection_InspectHEVHand( void )
+{
+	if( !s_bSuitPreview )
+	{
+		gEngfuncs.Con_Printf( "Open the HEV inspection first: soulness_suit_inspect\\n" );
+		return;
+	}
+
+	if( !s_pHEVHandModel )
+		s_pHEVHandModel = gEngfuncs.CL_LoadModel( (char *)s_HEVHandModelPath, &s_iHEVHandModelIndex );
+
+	if( !s_pHEVHandModel )
+	{
+		gEngfuncs.Con_Printf( "HEV inspection: missing optional hand model %s\\n", s_HEVHandModelPath );
+		gEngfuncs.Con_Printf( "Install a compatible GoldSrc studio model at that path to inspect the glove independently.\\n" );
+		return;
+	}
+
+	s_iSuitInspectionModelType = 2;
+	s_iViewModelSelection = -2;
+	s_pSelectedViewModel = s_pHEVHandModel;
+	s_iSelectedViewModelIndex = s_iHEVHandModelIndex;
+	HEV_SuitInspection_ResetView();
+	gEngfuncs.pfnCenterPrint( "HEV GLOVE / HAND MODEL INSPECTION" );
+}
+
 static void HEV_SuitInspection_ToggleModelType( void )
 {
 	if( !s_bSuitPreview )
@@ -182,12 +211,23 @@ static qboolean HEV_SuitInspection_UpdateEntity( void )
 				return FALSE;
 			s_SuitPreview.model = s_pSelectedViewModel;
 			s_SuitPreview.curstate.modelindex = s_iSelectedViewModelIndex;
-			// A catalog model is inspected in its neutral reference pose.
 			s_SuitPreview.curstate.sequence = 0;
 			s_SuitPreview.curstate.frame = 0;
 			s_SuitPreview.curstate.framerate = 1.0f;
 			s_SuitPreview.curstate.animtime = gpGlobals->time;
 		}
+	}
+	else if( s_iSuitInspectionModelType == 2 )
+	{
+		if( !s_pHEVHandModel )
+			return FALSE;
+		s_SuitPreview = *gEngfuncs.GetLocalPlayer();
+		s_SuitPreview.model = s_pHEVHandModel;
+		s_SuitPreview.curstate.modelindex = s_iHEVHandModelIndex;
+		s_SuitPreview.curstate.sequence = 0;
+		s_SuitPreview.curstate.frame = 0;
+		s_SuitPreview.curstate.framerate = 1.0f;
+		s_SuitPreview.curstate.animtime = gpGlobals->time;
 	}
 	else
 	{
@@ -205,7 +245,7 @@ static qboolean HEV_SuitInspection_UpdateEntity( void )
 	s_SuitPreview.curstate.renderfx = kRenderFxNone;
 	s_SuitPreview.curstate.renderamt = 255;
 	s_SuitPreview.curstate.scale = 1.0f;
-	if( s_iSuitInspectionModelType == 0 )
+	if( s_iSuitInspectionModelType != 1 )
 	{
 		s_SuitPreview.curstate.sequence = 0;
 		s_SuitPreview.curstate.frame = 0;
@@ -256,6 +296,8 @@ void HEV_SuitInspection_Init( void )
 	s_iViewModelSelection = -1;
 	s_pSelectedViewModel = NULL;
 	s_iSelectedViewModelIndex = 0;
+	s_pHEVHandModel = NULL;
+	s_iHEVHandModelIndex = 0;
 	s_pSuitModel = NULL;
 	s_iSuitModelIndex = 0;
 	memset( &s_SuitPreview, 0, sizeof( s_SuitPreview ));
@@ -263,6 +305,7 @@ void HEV_SuitInspection_Init( void )
 
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect", HEV_SuitInspection_Toggle );
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect_viewmodel", HEV_SuitInspection_ToggleModelType );
+	gEngfuncs.pfnAddCommand( "soulness_suit_inspect_hand", HEV_SuitInspection_InspectHEVHand );
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect_model_next", HEV_SuitInspection_NextViewModel );
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect_model_prev", HEV_SuitInspection_PrevViewModel );
 	gEngfuncs.pfnAddCommand( "soulness_suit_left", HEV_SuitInspection_RotateLeft );
