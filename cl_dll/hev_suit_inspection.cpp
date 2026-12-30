@@ -13,6 +13,7 @@ static cl_entity_t s_SuitPreview;
 static float s_flSuitYaw = 180.0f;
 static float s_flSuitPitch = 0.0f;
 static float s_flSuitDistance = 128.0f;
+static int s_iSuitInspectionModelType = 0; // 0 = HEV suit, 1 = live first-person viewmodel
 
 static void HEV_SuitInspection_RotateLeft( void ) { s_flSuitYaw -= 15.0f; }
 static void HEV_SuitInspection_RotateRight( void ) { s_flSuitYaw += 15.0f; }
@@ -21,6 +22,21 @@ static void HEV_SuitInspection_PitchDown( void ) { s_flSuitPitch -= 10.0f; if( s
 static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance -= 8.0f; if( s_flSuitDistance < 72.0f ) s_flSuitDistance = 72.0f; }
 static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance += 8.0f; if( s_flSuitDistance > 256.0f ) s_flSuitDistance = 256.0f; }
 static void HEV_SuitInspection_ResetView( void ) { s_flSuitYaw = 180.0f; s_flSuitPitch = 0.0f; s_flSuitDistance = 128.0f; }
+
+static void HEV_SuitInspection_ToggleModelType( void )
+{
+	if( !s_bSuitPreview )
+	{
+		gEngfuncs.Con_Printf( "Open the HEV inspection first: soulness_suit_inspect\\n" );
+		return;
+	}
+
+	s_iSuitInspectionModelType = !s_iSuitInspectionModelType;
+	if( s_iSuitInspectionModelType )
+		gEngfuncs.pfnCenterPrint( "FIRST-PERSON VIEWMODEL INSPECTION\\nShowing the currently equipped v_*.mdl model\\nUse soulness_suit_inspect_viewmodel to switch back" );
+	else
+		gEngfuncs.pfnCenterPrint( "HEV SUIT INSPECTION\\nShowing the full suit model" );
+}
 
 void HEV_SuitInspection_Toggle( void )
 {
@@ -92,6 +108,7 @@ void DLLEXPORT HUD_GetHEVInspectionParams( hev_inspection_params_t *params )
 		return;
 
 	params->active = TRUE;
+	params->model_type = s_iSuitInspectionModelType;
 	params->entity = &s_SuitPreview;
 	params->yaw = s_flSuitYaw;
 	params->pitch = s_flSuitPitch;
@@ -103,12 +120,14 @@ void HEV_SuitInspection_Init( void )
 {
 	// Do not retain a model pointer across client/map reinitialization.
 	s_bSuitPreview = FALSE;
+	s_iSuitInspectionModelType = 0;
 	s_pSuitModel = NULL;
 	s_iSuitModelIndex = 0;
 	memset( &s_SuitPreview, 0, sizeof( s_SuitPreview ));
 	HEV_SuitInspection_ResetView();
 
 	gEngfuncs.pfnAddCommand( "soulness_suit_inspect", HEV_SuitInspection_Toggle );
+	gEngfuncs.pfnAddCommand( "soulness_suit_inspect_viewmodel", HEV_SuitInspection_ToggleModelType );
 	gEngfuncs.pfnAddCommand( "soulness_suit_left", HEV_SuitInspection_RotateLeft );
 	gEngfuncs.pfnAddCommand( "soulness_suit_right", HEV_SuitInspection_RotateRight );
 	gEngfuncs.pfnAddCommand( "soulness_suit_up", HEV_SuitInspection_PitchUp );
