@@ -44,6 +44,36 @@ static void HEV_SuitInspection_ZoomIn( void ) { s_flSuitDistance -= 8.0f; if( s_
 static void HEV_SuitInspection_ZoomOut( void ) { s_flSuitDistance += 8.0f; if( s_flSuitDistance > 256.0f ) s_flSuitDistance = 256.0f; }
 static void HEV_SuitInspection_ResetView( void ) { s_flSuitYaw = 180.0f; s_flSuitPitch = 0.0f; s_flSuitDistance = 128.0f; }
 
+// Camera presets for close inspection of the integrated glove/hand/sleeve mesh.
+// These do not claim to split geometry that is combined inside a v_*.mdl.
+static void HEV_SuitInspection_GlovePalm( void )
+{
+	s_flSuitYaw = 180.0f;
+	s_flSuitPitch = -55.0f;
+	s_flSuitDistance = 78.0f;
+}
+
+static void HEV_SuitInspection_GloveBack( void )
+{
+	s_flSuitYaw = 0.0f;
+	s_flSuitPitch = 55.0f;
+	s_flSuitDistance = 78.0f;
+}
+
+static void HEV_SuitInspection_GloveSide( void )
+{
+	s_flSuitYaw = 90.0f;
+	s_flSuitPitch = 0.0f;
+	s_flSuitDistance = 82.0f;
+}
+
+static void HEV_SuitInspection_SleeveCloseup( void )
+{
+	s_flSuitYaw = 180.0f;
+	s_flSuitPitch = 5.0f;
+	s_flSuitDistance = 72.0f;
+}
+
 static void HEV_SuitInspection_SelectViewModel( int selection )
 {
 	const int count = (int)( sizeof( s_ViewModelPaths ) / sizeof( s_ViewModelPaths[0] ));
@@ -242,4 +272,8 @@ void HEV_SuitInspection_Init( void )
 	gEngfuncs.pfnAddCommand( "soulness_suit_zoom_in", HEV_SuitInspection_ZoomIn );
 	gEngfuncs.pfnAddCommand( "soulness_suit_zoom_out", HEV_SuitInspection_ZoomOut );
 	gEngfuncs.pfnAddCommand( "soulness_suit_reset_view", HEV_SuitInspection_ResetView );
+	gEngfuncs.pfnAddCommand( "soulness_suit_glove_palm", HEV_SuitInspection_GlovePalm );
+	gEngfuncs.pfnAddCommand( "soulness_suit_glove_back", HEV_SuitInspection_GloveBack );
+	gEngfuncs.pfnAddCommand( "soulness_suit_glove_side", HEV_SuitInspection_GloveSide );
+	gEngfuncs.pfnAddCommand( "soulness_suit_sleeve_closeup", HEV_SuitInspection_SleeveCloseup );
 }
