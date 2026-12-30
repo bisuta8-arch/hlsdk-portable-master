@@ -138,17 +138,20 @@ static void HUD_HeartbeatDrawPulse( float flTime )
 
 	float pulse = 0.5f + 0.5f * sin( flTime * bpm * 6.2831853f / 60.0f );
 	float severity = ( 100.0f - health ) / 100.0f;
-	int alpha = (int)( ( 5.0f + severity * 30.0f ) * ( 0.35f + pulse * 0.65f ) );
-	int thickness = ScreenWidth / 28;
-	if( thickness < 8 ) thickness = 8;
-	if( thickness > 42 ) thickness = 42;
+	// Keep a subtle pulse even at full health; make it clearly stronger as
+	// the player approaches a critical state or receives damage.
+	int alpha = (int)( ( 16.0f + severity * 58.0f ) * ( 0.30f + pulse * 0.70f ) );
+	if( alpha > 96 ) alpha = 96;
+	int thickness = ScreenWidth / 22;
+	if( thickness < 10 ) thickness = 10;
+	if( thickness > 56 ) thickness = 56;
 
-	// Four translucent red edge bands create a readable, resolution-scaled
+	// Four translucent red edge bands create a visible, resolution-scaled
 	// heartbeat vignette without requiring an additional texture or shader.
-	FillRGBA( 0, 0, ScreenWidth, thickness, 190, 18, 24, alpha );
-	FillRGBA( 0, ScreenHeight - thickness, ScreenWidth, thickness, 190, 18, 24, alpha );
-	FillRGBA( 0, thickness, thickness, ScreenHeight - thickness * 2, 190, 18, 24, alpha );
-	FillRGBA( ScreenWidth - thickness, thickness, thickness, ScreenHeight - thickness * 2, 190, 18, 24, alpha );
+	FillRGBA( 0, 0, ScreenWidth, thickness, 210, 12, 20, alpha );
+	FillRGBA( 0, ScreenHeight - thickness, ScreenWidth, thickness, 210, 12, 20, alpha );
+	FillRGBA( 0, thickness, thickness, ScreenHeight - thickness * 2, 210, 12, 20, alpha );
+	FillRGBA( ScreenWidth - thickness, thickness, thickness, ScreenHeight - thickness * 2, 210, 12, 20, alpha );
 }
 
 int giDmgFlags[NUM_DMG_TYPES] =
