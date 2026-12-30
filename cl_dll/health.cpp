@@ -37,6 +37,69 @@ DECLARE_MESSAGE( m_Health, Damage )
 
 int giDmgHeight, giDmgWidth;
 
+// -----------------------------------------------------------------------------
+// Immersive player heartbeat
+// Uses the existing GoldSrc client sound API; no engine-side audio changes are
+// required. Provide player/heartbeat.wav (or set cl_heartbeat_sound).
+// -----------------------------------------------------------------------------
+static float g_flHeartbeatNextBeat = 0.0f;
+static float g_flHeartbeatDamageUntil = 0.0f;
+
+static void HUD_HeartbeatReset( void )
+{
+	g_flHeartbeatNextBeat = 0.0f;
+	g_flHeartbeatDamageUntil = 0.0f;
+}
+
+static void HUD_HeartbeatThink( void )
+{
+	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat" ) < 0.5f ||
+		!( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) ) ||
+		m_iHealth <= 0 )
+	{
+		g_flHeartbeatNextBeat = 0.0f;
+		return;
+	}
+
+	float now = gHUD.m_flTime;
+	float health = (float)m_iHealth;
+	if( health > 100.0f ) health = 100.0f;
+	if( health < 0.0f ) health = 0.0f;
+
+	float minHealth = gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_min_health" );
+	if( minHealth < 1.0f ) minHealth = 1.0f;
+	if( minHealth > 100.0f ) minHealth = 100.0f;
+
+	// A calm 62 BPM rises smoothly as health falls, with a stronger critical
+	// response below the configurable threshold.
+	float bpm = 62.0f + ( 100.0f - health ) * 0.62f;
+	if( health <= minHealth )
+		bpm += 18.0f;
+	if( gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_damage_boost" ) >= 0.5f &&
+		now < g_flHeartbeatDamageUntil )
+		bpm += 32.0f;
+	if( bpm > 150.0f ) bpm = 150.0f;
+	if( bpm < 55.0f ) bpm = 55.0f;
+
+	float interval = 60.0f / bpm;
+	if( g_flHeartbeatNextBeat <= 0.0f )
+		g_flHeartbeatNextBeat = now + 0.15f;
+
+	if( now >= g_flHeartbeatNextBeat )
+	{
+		const char *sound = gEngfuncs.pfnGetCvarString( "cl_heartbeat_sound" );
+		float volume = gEngfuncs.pfnGetCvarFloat( "cl_heartbeat_volume" );
+		if( volume < 0.0f ) volume = 0.0f;
+		if( volume > 1.0f ) volume = 1.0f;
+		float severity = ( 100.0f - health ) / 100.0f;
+		volume *= 0.55f + severity * 0.45f;
+
+		if( sound && sound[0] )
+			PlaySound( sound, volume );
+		g_flHeartbeatNextBeat = now + interval;
+	}
+}
+
 int giDmgFlags[NUM_DMG_TYPES] =
 {
 	DMG_POISON,
@@ -57,6 +120,12 @@ int CHudHealth::Init( void )
 {
 	HOOK_MESSAGE( Health );
 	HOOK_MESSAGE( Damage );
+	// Configurable immersive heartbeat. The sound is supplied by the game/mod.
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat", "1", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_volume", "0.65", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_min_health", "25", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_damage_boost", "1", FCVAR_ARCHIVE );
+	gEngfuncs.pfnRegisterVariable( "cl_heartbeat_sound", "player/heartbeat.wav", FCVAR_ARCHIVE );
 	m_iHealth = 100;
 	m_fFade = 0;
 	m_iFlags = 0;
@@ -73,6 +142,7 @@ int CHudHealth::Init( void )
 
 void CHudHealth::Reset( void )
 {
+	HUD_HeartbeatReset();
 	// make sure the pain compass is cleared when the player respawns
 	m_fAttackFront = m_fAttackRear = m_fAttackRight = m_fAttackLeft = 0;
 
@@ -131,6 +201,8 @@ int CHudHealth::MsgFunc_Damage( const char *pszName, int iSize, void *pbuf )
 	UpdateTiles( gHUD.m_flTime, bitsDamage );
 
 	// Actually took damage?
+	if( damageTaken > 0 )
+		g_flHeartbeatDamageUntil = gHUD.m_flTime + 3.0f;
 	if( damageTaken > 0 || armor > 0 )
 	{
 		CalcDamageDirection( vecFrom );
@@ -179,6 +251,7 @@ void CHudHealth::GetPainColor( int &r, int &g, int &b )
 
 int CHudHealth::Draw( float flTime )
 {
+	HUD_HeartbeatThink();
 	int r, g, b;
 	int a = 0, x, y;
 	int HealthWidth;
