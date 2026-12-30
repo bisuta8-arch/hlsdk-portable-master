@@ -303,6 +303,7 @@ int CHudHealth::Draw( float flTime )
 		float strength = ( 100.0f - health ) / 100.0f;
 		float alphaScale = 1.0f - strength * 0.12f + strength * pulse * 0.22f;
 		a = (int)( (float)a * alphaScale );
+		if( a > 255 ) a = 255;
 		if( health <= 25.0f )
 		{
 			r = (int)( (float)r * ( 0.85f + pulse * 0.15f ) );
